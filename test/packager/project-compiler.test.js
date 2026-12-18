@@ -26,14 +26,24 @@ test('shares compiled custom blocks between scripts', async () => {
       _cache: {
         compiledScripts: {
           first: {success: true, value: {
-            startingFunction: function first () {},
+            startingFunction: function first (thread) {
+              return function* () {
+                thread.steps.push('before yield');
+                yield;
+                thread.steps.push('after yield');
+              };
+            },
             procedures: {shared: sharedA, unique},
-            executableHat: false
+            executableHat: false,
+            yields: true
           }},
           second: {success: true, value: {
-            startingFunction: function second () {},
+            startingFunction: function second (thread) {
+              return function () { thread.steps.push('synchronous'); };
+            },
             procedures: {shared: sharedB},
-            executableHat: false
+            executableHat: false,
+            yields: false
           }}
         }
       },
@@ -83,6 +93,20 @@ test('shares compiled custom blocks between scripts', async () => {
     expect(compile).toHaveBeenCalledTimes(4);
     expect(results.first.procedures.shared).toBe(results.second.procedures.shared);
     expect(results.first.procedures.unique).not.toBe(results.first.procedures.shared);
+    // Match the runtime's dispatch: generator scripts must be advanced to run their bodies.
+    const thread = {steps: []};
+    expect(results.first.yields).toBe(true);
+    expect(results.second.yields).toBe(false);
+    const start = result => {
+      const entry = result.startingFunction(thread);
+      return result.yields ? entry() : entry;
+    };
+    const generator = start(results.first);
+    generator.next();
+    expect(thread.steps).toEqual(['before yield']);
+    generator.next();
+    start(results.second)();
+    expect(thread.steps).toEqual(['before yield', 'after yield', 'synchronous']);
   } finally {
     globalThis.Scaffolding = previousScaffolding;
   }
@@ -131,7 +155,8 @@ test('restores scripts to the matching target after extensions load', () => {
     topBlockId: 'hat',
     startingFunction: 'function start () {}',
     procedures: '{}',
-    executableHat: true
+    executableHat: true,
+    yields: true
   }];
   const stageCache = jest.fn();
   const spriteCache = jest.fn();
@@ -166,6 +191,7 @@ test('restores scripts to the matching target after extensions load', () => {
   expect(spriteCache).toHaveBeenCalledWith('hat', {
     startingFunction: expect.any(Function),
     procedures: {},
-    executableHat: true
+    executableHat: true,
+    yields: true
   });
 });

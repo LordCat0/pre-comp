@@ -35,7 +35,7 @@ class ProjectCompiler {
         throw compilerResult.value;
       }
 
-      const {startingFunction, procedures, executableHat} = compilerResult.value;
+      const {startingFunction, procedures, executableHat, yields} = compilerResult.value;
 
       const procedureFactories = Object.keys(procedures)
         .map(code => {
@@ -53,7 +53,8 @@ class ProjectCompiler {
         topBlockId,
         startingFunction: startingFunction.toString(),
         procedures: `{${procedureFactories}}`,
-        executableHat
+        executableHat,
+        yields
       });
     });
   }
@@ -67,7 +68,8 @@ class ProjectCompiler {
         topBlockId: ${JSON.stringify(script.topBlockId)},
         startingFunction: ${script.startingFunction},
         procedures: ${script.procedures},
-        executableHat: ${script.executableHat}
+        executableHat: ${script.executableHat},
+        yields: ${script.yields}
       }`)}];
       const procedureFactories = [${this.procedures.join(',')}];
       vm.runtime.on('RUNTIME_STARTED', () => {
@@ -111,7 +113,9 @@ class ProjectCompiler {
           target.blocks.cacheCompileResult(script.topBlockId, {
             startingFunction: restore(script.startingFunction),
             procedures,
-            executableHat: script.executableHat
+            executableHat: script.executableHat,
+            // The runtime uses this to choose between advancing a generator and calling a function.
+            yields: script.yields
           });
         }
       });
