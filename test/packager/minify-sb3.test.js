@@ -1,4 +1,6 @@
-import optimizeSb3 from '../../src/packager/minify/sb3';
+import {test} from 'node:test';
+import assert from 'node:assert';
+import optimizeSb3 from '../../src/packager/minify/sb3.js';
 
 const clone = (obj) => JSON.parse(JSON.stringify(obj));
 
@@ -39,7 +41,7 @@ test('removes comments', () => {
     ]
   };
   const optimized = optimizeSb3(clone(data));
-  expect(Object.values(optimized.targets[0].comments)).toEqual([
+  assert.deepStrictEqual(Object.values(optimized.targets[0].comments), [
     {
       "text": "Configuration for https://turbowarp.org/\nDo not edit by hand\n{\"framerate\":30,\"runtimeOptions\":{\"maxClones\":300,\"miscLimits\":false,\"fencing\":true},\"interpolation\":false,\"turbo\":false,\"hq\":true} // _twconfig_"
     },
@@ -70,20 +72,20 @@ test('optimizes names and their references', () => {
 
   optimizeSb3(data);
 
-  expect(target.variables.variableId[0]).toBe('a');
-  expect(target.variables.sensedId[0]).toBe('sensed variable');
-  expect(target.variables.cloudId[0]).toBe('☁ cloud name');
-  expect(target.broadcasts.broadcastId).toBe('a');
-  expect(data.monitors[0].params.VARIABLE).toBe('a');
-  expect(target.blocks.a[1]).toBe('a');
-  expect(target.blocks.b.fields.VARIABLE[0]).toBe('a');
-  expect(target.blocks.c.inputs.NUM1[1][1]).toBe('a');
-  expect(target.blocks.d.fields.PROPERTY[0]).toBe('sensed variable');
-  expect(target.blocks.e.fields.BROADCAST_OPTION[0]).toBe('a');
-  expect(target.blocks.f.inputs.BROADCAST_INPUT[1][1]).toBe('a');
-  expect(target.blocks.g.mutation.proccode).toBe('a %s %b %x');
-  expect(target.blocks.h.mutation.proccode).toBe('a %s %b %x');
-  expect(target.blocks.i.mutation.proccode).toBe('tw:debugger;');
+  assert.strictEqual(target.variables.variableId[0], 'a');
+  assert.strictEqual(target.variables.sensedId[0], 'sensed variable');
+  assert.strictEqual(target.variables.cloudId[0], '☁ cloud name');
+  assert.strictEqual(target.broadcasts.broadcastId, 'a');
+  assert.strictEqual(data.monitors[0].params.VARIABLE, 'a');
+  assert.strictEqual(target.blocks.a[1], 'a');
+  assert.strictEqual(target.blocks.b.fields.VARIABLE[0], 'a');
+  assert.strictEqual(target.blocks.c.inputs.NUM1[1][1], 'a');
+  assert.strictEqual(target.blocks.d.fields.PROPERTY[0], 'sensed variable');
+  assert.strictEqual(target.blocks.e.fields.BROADCAST_OPTION[0], 'a');
+  assert.strictEqual(target.blocks.f.inputs.BROADCAST_INPUT[1][1], 'a');
+  assert.strictEqual(target.blocks.g.mutation.proccode, 'a %s %b %x');
+  assert.strictEqual(target.blocks.h.mutation.proccode, 'a %s %b %x');
+  assert.strictEqual(target.blocks.i.mutation.proccode, 'tw:debugger;');
 });
 
 test('keeps broadcast names when a script can broadcast a computed name', () => {
@@ -96,7 +98,7 @@ test('keeps broadcast names when a script can broadcast a computed name', () => 
 
   optimizeSb3({targets: [target]});
 
-  expect(target.broadcasts.id).toBe('Long Broadcast Name');
+  assert.strictEqual(target.broadcasts.id, 'Long Broadcast Name');
 });
 
 test('broadcast names remain distinct ignoring case', () => {
@@ -107,5 +109,5 @@ test('broadcast names remain distinct ignoring case', () => {
 
   optimizeSb3({targets: [target]});
 
-  expect(target.broadcasts.id0.toLowerCase()).not.toBe(target.broadcasts.id26.toLowerCase());
+  assert.notStrictEqual(target.broadcasts.id0.toLowerCase(), target.broadcasts.id26.toLowerCase());
 });

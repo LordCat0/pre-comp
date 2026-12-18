@@ -1,18 +1,21 @@
-import ProjectCompiler from '../../src/packager/project-compiler';
-import {getScaffoldingURL} from '../../src/packager/load-scaffolding';
+import {test, mock} from 'node:test';
+import assert from 'node:assert/strict';
+import {getScaffoldingURL} from '../../src/packager/load-scaffolding.js';
 
-jest.mock('../../src/packager/load-scaffolding', () => ({
-  ...jest.requireActual('../../src/packager/load-scaffolding'),
-  loadScaffolding: jest.fn()
-}));
+mock.module('../../src/packager/load-scaffolding.js', {
+  namedExports: {getScaffoldingURL, loadScaffolding: mock.fn()}
+});
+const {default: ProjectCompiler} = await import('../../src/packager/project-compiler.js');
 
-test.each([
+for (const [platform, expected] of [
   [undefined, 'https://packager.turbowarp.org/scaffolding/scaffolding-min.js'],
   ['NitroBolt', 'https://packager.nitrobolt.org/scaffolding/scaffolding-min.js'],
   ['Other', 'https://packager.turbowarp.org/scaffolding/scaffolding-min.js']
-])('selects scaffolding for %s', (platform, expected) => {
-  expect(getScaffoldingURL(platform && {name: platform})).toBe(expected);
-});
+]) {
+  test(`selects scaffolding for ${platform}`, () => {
+    assert.equal(getScaffoldingURL(platform && {name: platform}), expected);
+  });
+}
 
 test('shares compiled custom blocks between scripts', async () => {
   const sharedA = function shared (thread) { return thread; };
@@ -54,7 +57,7 @@ test('shares compiled custom blocks between scripts', async () => {
     }
   };
   const listeners = {};
-  const compile = jest.fn(function () {
+  const compile = mock.fn(function () {
     return new Function(`return ${this.createScriptFactory()}`)();
   });
   const vm = {
@@ -86,27 +89,27 @@ test('shares compiled custom blocks between scripts', async () => {
   try {
     await projectCompiler.compileScripts();
     new Function('vm', projectCompiler.getScript())(vm);
-    expect(compile).not.toHaveBeenCalled();
+    assert.equal(compile.mock.callCount(), 0);
     listeners.RUNTIME_STARTED();
 
-    expect(projectCompiler.procedures).toHaveLength(2);
-    expect(compile).toHaveBeenCalledTimes(4);
-    expect(results.first.procedures.shared).toBe(results.second.procedures.shared);
-    expect(results.first.procedures.unique).not.toBe(results.first.procedures.shared);
+    assert.equal(projectCompiler.procedures.length, 2);
+    assert.equal(compile.mock.callCount(), 4);
+    assert.equal(results.first.procedures.shared, results.second.procedures.shared);
+    assert.notEqual(results.first.procedures.unique, results.first.procedures.shared);
     // Match the runtime's dispatch: generator scripts must be advanced to run their bodies.
     const thread = {steps: []};
-    expect(results.first.yields).toBe(true);
-    expect(results.second.yields).toBe(false);
+    assert.equal(results.first.yields, true);
+    assert.equal(results.second.yields, false);
     const start = result => {
       const entry = result.startingFunction(thread);
       return result.yields ? entry() : entry;
     };
     const generator = start(results.first);
     generator.next();
-    expect(thread.steps).toEqual(['before yield']);
+    assert.deepEqual(thread.steps, ['before yield']);
     generator.next();
     start(results.second)();
-    expect(thread.steps).toEqual(['before yield', 'after yield', 'synchronous']);
+    assert.deepEqual(thread.steps, ['before yield', 'after yield', 'synchronous']);
   } finally {
     globalThis.Scaffolding = previousScaffolding;
   }
@@ -119,7 +122,7 @@ test('skips scripts without a compile result and propagates compilation errors',
   };
   const vm = {
     runtime: {
-      precompile: jest.fn(),
+      precompile: mock.fn(),
       allScriptsDo: callback => {
         callback('missing', target);
         callback('failed', target);
@@ -138,10 +141,10 @@ test('skips scripts without a compile result and propagates compilation errors',
   }};
 
   try {
-    await expect(compiler.compileScripts()).rejects.toBe(error);
-    expect(vm.runtime.precompile).toHaveBeenCalledTimes(1);
-    expect(compiler.scripts).toEqual([]);
-    expect(compiler.procedures).toEqual([]);
+    await assert.rejects(compiler.compileScripts(), value => value === error);
+    assert.equal(vm.runtime.precompile.mock.callCount(), 1);
+    assert.deepEqual(compiler.scripts, []);
+    assert.deepEqual(compiler.procedures, []);
   } finally {
     globalThis.Scaffolding = previousScaffolding;
   }
@@ -158,16 +161,16 @@ test('restores scripts to the matching target after extensions load', () => {
     executableHat: true,
     yields: true
   }];
-  const stageCache = jest.fn();
-  const spriteCache = jest.fn();
+  const stageCache = mock.fn();
+  const spriteCache = mock.fn();
   const targets = [
     {isStage: true, getName: () => 'Same name', blocks: {getBlock: () => true, cacheCompileResult: stageCache}},
     {isStage: false, getName: () => 'Same name', blocks: {getBlock: () => true, cacheCompileResult: spriteCache}}
   ];
   const listeners = {};
   let extensionsLoaded = false;
-  const compile = jest.fn(function () {
-    expect(extensionsLoaded).toBe(true);
+  const compile = mock.fn(function () {
+    assert.equal(extensionsLoaded, true);
     return new Function(`return ${this.createScriptFactory()}`)();
   });
   const vm = {
@@ -178,18 +181,22 @@ test('restores scripts to the matching target after extensions load', () => {
       }
     },
     extensionManager: {loadExtensionIdSync: id => {
-      expect(id).toBe('example');
+      assert.equal(id, 'example');
       extensionsLoaded = true;
     }},
     exports: {these_broke_before_and_will_break_again: () => ({JSGenerator: {prototype: {compile}}})}
   };
 
   new Function('vm', compiler.getScript())(vm);
-  expect(spriteCache).not.toHaveBeenCalled();
+  assert.equal(spriteCache.mock.callCount(), 0);
   listeners.RUNTIME_STARTED();
-  expect(stageCache).not.toHaveBeenCalled();
-  expect(spriteCache).toHaveBeenCalledWith('hat', {
-    startingFunction: expect.any(Function),
+  assert.equal(stageCache.mock.callCount(), 0);
+  assert.equal(spriteCache.mock.callCount(), 1);
+  const [blockId, result] = spriteCache.mock.calls[0].arguments;
+  assert.equal(blockId, 'hat');
+  assert.equal(typeof result.startingFunction, 'function');
+  assert.deepEqual({...result, startingFunction: null}, {
+    startingFunction: null,
     procedures: {},
     executableHat: true,
     yields: true

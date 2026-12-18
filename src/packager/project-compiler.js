@@ -1,4 +1,4 @@
-import {getScaffoldingURL, loadScaffolding} from './load-scaffolding';
+import {getScaffoldingURL, loadScaffolding} from './load-scaffolding.js';
 
 class ProjectCompiler {
   constructor (projectData) {

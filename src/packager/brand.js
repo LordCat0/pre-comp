@@ -29,20 +29,19 @@ PRIVACY_POLICY is a link to the privacy policy.
 If this is set to an empty string, the link is removed.
 */
 
-module.exports = {
-  APP_NAME: 'Pre-comp Packager',
-  WEBSITE: 'https://lordcat0.github.io/pre-comp/',
-  COPYRIGHT_NOTICE: `Copyright (C) 2021-2024 LordCat0
+export const APP_NAME = 'Pre-comp Packager';
+export const WEBSITE = 'https://lordcat0.github.io/pre-comp/';
+export const COPYRIGHT_NOTICE = `Copyright (C) 2021-2024 LordCat0
 
 The Source Code Form of this program is available under the terms of the
 Mozilla Public License, v. 2.0. You can obtain a copy of the license at
-https://www.mozilla.org/en-US/MPL/2.0/.`,
-  ACCENT_COLOR: '#e4ff4c',
-  SOURCE_CODE: 'https://github.com/LordCat0/pre-comp',
-  FEEDBACK_PRIMARY: {
-    name: 'GitHub',
-    link: 'https://github.com/LordCat0/pre-comp/issues'
-  },
-  DONATE: '',
-  PRIVACY_POLICY: '',
+https://www.mozilla.org/en-US/MPL/2.0/.`;
+export const ACCENT_COLOR = '#e4ff4c';
+export const SOURCE_CODE = 'https://github.com/LordCat0/pre-comp';
+export const FEEDBACK_PRIMARY = {
+  name: 'GitHub',
+  link: 'https://github.com/LordCat0/pre-comp/issues'
 };
+export const FEEDBACK_SECONDARY = null;
+export const DONATE = '';
+export const PRIVACY_POLICY = '';

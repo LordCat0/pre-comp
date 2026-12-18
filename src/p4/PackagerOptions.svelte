@@ -2,29 +2,28 @@
   import {onDestroy} from 'svelte';
   // Standard JSON can't represent values such as Infinity, which some options use.
   import * as ExtendedJSON from '@turbowarp/json';
-  import {_} from '../locales/';
+  import {_} from '../locales/index.js';
   import {slide, fade} from 'svelte/transition';
   import Section from './Section.svelte';
   import Button from '../p4/Button.svelte';
   import ImageInput from './ImageInput.svelte';
-  import CustomExtensions from '../p4/CustomExtensions.svelte';
   import LearnMore from './LearnMore.svelte';
   import ColorPicker from './ColorPicker.svelte';
   import Downloads from './Downloads.svelte';
-  import writablePersistentStore from './persistent-store';
-  import fileStore from './file-store';
-  import {progress, currentTask, error} from './stores';
-  import Preview from './preview';
-  import deepClone from './deep-clone';
-  import Packager from '../packager/web/export';
-  import Task from './task';
-  import downloadURL from './download-url';
-  import {recursivelySerializeBlobs, recursivelyDeserializeBlobs} from './blob-serializer';
-  import {readAsText} from '../common/readers';
-  import merge from './merge';
+  import writablePersistentStore from './persistent-store.js';
+  import fileStore from './file-store.js';
+  import {progress, currentTask, error} from './stores.js';
+  import Preview from './preview.js';
+  import deepClone from './deep-clone.js';
+  import Packager from '../packager/web/export.js';
+  import Task from './task.js';
+  import downloadURL from './download-url.js';
+  import {recursivelySerializeBlobs, recursivelyDeserializeBlobs} from './blob-serializer.js';
+  import {readAsText} from '../common/readers.js';
+  import merge from './merge.js';
   import DropArea from './DropArea.svelte';
   import zapIcon from './zap.svg';
-  import {APP_NAME} from '../packager/brand';
+  import {APP_NAME} from '../packager/brand.js';
 
   export let projectData;
   export let title;
@@ -40,14 +39,7 @@
   }
   defaultOptions.app.packageName = Packager.getDefaultPackageNameFromFileName(projectData.title);
   defaultOptions.app.windowTitle = Packager.getWindowTitleFromFileName(projectData.title);
-  defaultOptions.extensions = projectData.project.analysis.extensions;
   const options = writablePersistentStore(`PackagerOptions.${projectData.uniqueId}`, defaultOptions);
-
-  // Compatibility with https://github.com/TurboWarp/packager/commit/f66199abd1c896c11aa69247275a1594fdfc95b8
-  $options.extensions = $options.extensions.map(i => {
-    if (typeof i === 'object' && i) return i.url || '';
-    return i;
-  });
 
   // Infinite clones used to be stored as a big number instead of actual `Infinity`.
   const ALMOST_INFINITY = 9999999999;
@@ -103,7 +95,6 @@
   const advancedOptionsInitiallyOpen = (
     $options.compiler.warpTimer !== defaultOptions.compiler.warpTimer ||
     $options.compiler.obfuscate !== defaultOptions.compiler.obfuscate ||
-    $options.extensions.length !== 0 ||
     $options.bakeExtensions !== defaultOptions.bakeExtensions ||
     $options.custom.css !== '' ||
     $options.custom.js !== '' ||
@@ -195,7 +186,7 @@
     try {
       result = await task.do(runPackager(task, optionsClone));
       task.done();
-      previewer.setContent(result.blob);
+      previewer.setContent(result.blob, optionsClone.app.windowTitle);
     } catch (e) {
       previewer.close();
     }
@@ -719,7 +710,6 @@
   reset={() => {
     resetOptions([
       'compiler',
-      'extensions',
       'bakeExtensions',
       'custom',
       'projectId',
@@ -746,16 +736,6 @@
           {$_('options.obfuscatePrecompiledJS')}
         </label>
       </div>
-
-      <!-- Ignore because CustomExtensions will have a <textarea> inside it -->
-      <!-- svelte-ignore a11y-label-has-associated-control -->
-      <label class="option">
-        {$_('options.customExtensions')}
-        <!-- TODO: use the user-facing documentation when that becomes available -->
-        <LearnMore slug="development/custom-extensions" />
-        <CustomExtensions bind:extensions={$options.extensions} />
-        <p class="warning">{$_('options.customExtensionsSecurity')}</p>
-      </label>
 
       <label class="option">
         <input type="checkbox" bind:checked={$options.bakeExtensions}>
