@@ -13,6 +13,7 @@ import {darken} from './colors.js';
 import {Adapter} from './adapter.js';
 import encodeBigString from './encode-big-string.js';
 import ProjectCompiler from './project-compiler.js';
+import jsObfuscatorOptions from './js-obfuscator-options.js';
 import {getScaffoldingURL} from './load-scaffolding.js';
 import {minify} from 'terser';
 import version from './version.js';
@@ -1102,17 +1103,14 @@ cd "$(dirname "$0")"
       compression: 'DEFLATE'
     });
 
-    const minifiedScript = await minify(projectCompiler.getScript());
-    let precompiledScript = minifiedScript.code;
+    const compiledScript = projectCompiler.getScript();
+    let precompiledScript;
 
     if (this.options.compiler.obfuscate) {
       const JavaScriptObfuscator = await getJSObfuscator();
-      precompiledScript = JavaScriptObfuscator.obfuscate(precompiledScript, {
-        target: 'browser',
-        optionsPreset: 'low-obfuscation',
-        stringArrayThreshold: 0.1,
-        disableConsoleOutput: false
-      }).getObfuscatedCode();
+      precompiledScript = JavaScriptObfuscator.obfuscate(compiledScript, jsObfuscatorOptions).getObfuscatedCode();
+    } else {
+      precompiledScript = (await minify(compiledScript)).code;
     }
 
     result.push(`<script id="precomp-${version}">${precompiledScript}</script>`);
